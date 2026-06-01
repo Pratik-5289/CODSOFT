@@ -1,0 +1,595 @@
+/* -------------------------------------------------------------
+ * TicTacToe AI - Clean, Minimalist Design System
+ * Inspired by Apple, Linear, and Raycast (Light Theme)
+ * ------------------------------------------------------------- */
+
+/* Custom properties / Design tokens */
+:root {
+  --color-white: #ffffff;
+  --color-offwhite: #FAF2EB; /* Soft Peach-Cream background */
+  --color-border: #e6d4c5; /* Warm border */
+  --color-border-hover: #cca88b; /* Hover border */
+  --color-slate-50: #faf4ee;
+  --color-slate-100: #f5eae0;
+  --color-slate-200: #e6d4c5;
+  --color-slate-400: #ab8e92; /* Warm secondary text */
+  --color-slate-500: #7a5a5e; /* Muted maroon-slate */
+  --color-slate-900: #3b0a11; /* Deep Maroon for primary text */
+  
+  /* Peony Accent -> Red/Peach */
+  --color-peony: #dc2626; /* Bright Red */
+  --color-peony-light: #fff5f5;
+  --color-peony-border: #fecaca;
+  
+  /* Sage Accent -> Yellow/Summer */
+  --color-sage: #eab308; /* Sunny Yellow */
+  --color-sage-light: #fefce8;
+  --color-sage-border: #fef08a;
+
+  /* Mist Accent -> Maroon */
+  --color-mist: #881337; /* Maroon */
+  --color-mist-light: #fff1f2;
+  --color-mist-border: #fda4af;
+
+  --color-success-bg: #fff5f5;
+  --color-success-border: #fecaca;
+  --color-success-text: #991b1b;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.03);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.04), 0 4px 6px -4px rgba(15, 23, 42, 0.02);
+  --shadow-premium: 0 20px 25px -5px rgba(15, 23, 42, 0.03), 0 8px 10px -6px rgba(15, 23, 42, 0.02), 0 0 0 1px rgba(15, 23, 42, 0.03);
+
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Base resets & styles */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-offwhite);
+  color: var(--color-slate-900);
+  background-image: radial-gradient(circle at 50% 0%, rgba(254, 243, 199, 0.4) 0%, rgba(251, 113, 133, 0.03) 60%, rgba(0, 0, 0, 0) 100%);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: hidden;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* App shell container */
+.app-container {
+  width: 100%;
+  max-width: 440px;
+  min-height: 520px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+}
+
+/* Screen Management */
+.screen {
+  display: none;
+  opacity: 0;
+  width: 100%;
+  transform: translateY(8px);
+  transition: opacity var(--transition-normal), transform var(--transition-normal);
+}
+
+.screen.active {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.screen-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+/* -------------------------------------------------------------
+ * 1. Landing Screen Styling
+ * ------------------------------------------------------------- */
+.logo-container {
+  margin-bottom: 28px;
+}
+
+.ai-logo {
+  filter: drop-shadow(var(--shadow-md));
+}
+
+/* Subtle pulse animation for logo nodes to make it look alive */
+.logo-node-peony {
+  animation: pulse-peony 3s infinite ease-in-out;
+}
+.logo-node-sage {
+  animation: pulse-sage 3s infinite ease-in-out;
+  animation-delay: 1.5s;
+}
+
+@keyframes pulse-peony {
+  0%, 100% { fill-opacity: 1; r: 4px; }
+  50% { fill-opacity: 0.7; r: 5.5px; }
+}
+
+@keyframes pulse-sage {
+  0%, 100% { fill-opacity: 1; r: 4px; }
+  50% { fill-opacity: 0.7; r: 5.5px; }
+}
+
+.landing-title {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--color-slate-900);
+  margin-bottom: 8px;
+}
+
+.landing-subtitle {
+  font-size: 15px;
+  color: var(--color-slate-500);
+  max-width: 280px;
+  margin-bottom: 32px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+/* Buttons */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: var(--color-slate-900);
+  color: var(--color-white);
+  border: none;
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: background-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.btn-primary:hover {
+  background-color: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg);
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background-color: var(--color-white);
+  color: var(--color-slate-500);
+  border: 1px solid var(--color-border);
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-fast);
+}
+
+.btn-secondary:hover {
+  border-color: var(--color-border-hover);
+  color: var(--color-slate-900);
+  background-color: var(--color-slate-50);
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+/* -------------------------------------------------------------
+ * 2. Difficulty Screen Styling
+ * ------------------------------------------------------------- */
+.section-title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-slate-900);
+  margin-bottom: 6px;
+}
+
+.section-subtitle {
+  font-size: 14px;
+  color: var(--color-slate-500);
+  margin-bottom: 28px;
+}
+
+.difficulty-cards-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 28px;
+}
+
+.difficulty-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-normal);
+  position: relative;
+  overflow: hidden;
+}
+
+.difficulty-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-border-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.card-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background-color: var(--color-slate-50);
+  transition: background-color var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-info h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-slate-900);
+}
+
+.card-info p {
+  font-size: 12px;
+  color: var(--color-slate-500);
+  line-height: 1.4;
+}
+
+.card-indicator {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: transparent;
+  transition: background-color var(--transition-fast);
+}
+
+/* Card states */
+.difficulty-card.easy:hover .card-icon-wrapper {
+  background-color: var(--color-sage-light);
+  color: var(--color-sage);
+}
+
+.difficulty-card.easy.selected {
+  border-color: var(--color-sage);
+  background-color: var(--color-sage-light);
+  color: var(--color-sage);
+  box-shadow: 0 0 0 1px var(--color-sage), var(--shadow-md);
+}
+
+.difficulty-card.easy.selected .card-indicator {
+  background-color: var(--color-sage);
+}
+
+.difficulty-card.medium:hover .card-icon-wrapper {
+  background-color: var(--color-peony-light);
+  color: var(--color-peony);
+}
+
+.difficulty-card.medium.selected {
+  border-color: var(--color-peony);
+  background-color: var(--color-peony-light);
+  color: var(--color-peony);
+  box-shadow: 0 0 0 1px var(--color-peony), var(--shadow-md);
+}
+
+.difficulty-card.medium.selected .card-indicator {
+  background-color: var(--color-peony);
+}
+
+.difficulty-card.hard:hover .card-icon-wrapper {
+  background-color: var(--color-mist-light);
+  color: var(--color-mist);
+}
+
+.difficulty-card.hard.selected {
+  border-color: var(--color-mist);
+  background-color: var(--color-mist-light);
+  color: var(--color-mist);
+  box-shadow: 0 0 0 1px var(--color-mist), var(--shadow-md);
+}
+
+.difficulty-card.hard.selected .card-indicator {
+  background-color: var(--color-mist);
+}
+
+/* -------------------------------------------------------------
+ * 3. Game Screen Styling
+ * ------------------------------------------------------------- */
+.game-container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 0 4px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-white);
+  color: var(--color-slate-500);
+  transition: all var(--transition-fast);
+}
+
+.badge-easy {
+  border-color: var(--color-sage-border);
+  background-color: var(--color-sage-light);
+  color: var(--color-sage);
+}
+
+.badge-medium {
+  border-color: var(--color-peony-border);
+  background-color: var(--color-peony-light);
+  color: var(--color-peony);
+}
+
+.badge-hard {
+  border-color: var(--color-mist-border);
+  background-color: var(--color-mist-light);
+  color: var(--color-mist);
+}
+
+/* Turn indicator text */
+.turn-indicator {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-slate-900);
+  transition: opacity var(--transition-fast);
+}
+
+/* Board Container & Card */
+.board-card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow-premium);
+  margin-bottom: 20px;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 12px;
+  aspect-ratio: 1 / 1;
+}
+
+/* Cells */
+.cell {
+  background-color: var(--color-offwhite);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  outline: none;
+  overflow: hidden;
+}
+
+/* Hover cell */
+.cell:hover:not(.filled) {
+  background-color: var(--color-white);
+  border-color: var(--color-border-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.cell:active:not(.filled) {
+  transform: scale(0.96);
+}
+
+.cell.filled {
+  cursor: default;
+  background-color: var(--color-white);
+}
+
+/* Cell Winning Highlights */
+.cell.winning-cell {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  box-shadow: 0 0 0 1px var(--color-success-border);
+  animation: winning-pulse 1.5s infinite alternate ease-in-out;
+}
+
+@keyframes winning-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.02); }
+}
+
+/* SVG Symbols inside grid cells */
+.symbol-x, .symbol-o {
+  width: 50%;
+  height: 50%;
+  display: block;
+}
+
+/* Drawing animations for shapes */
+.symbol-x path {
+  stroke: var(--color-peony);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: draw-symbol 0.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Delay second stroke of X for a sequential drawing feel */
+.symbol-x path:last-child {
+  animation-delay: 0.1s;
+}
+
+.symbol-o circle {
+  stroke: var(--color-sage);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: draw-symbol 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes draw-symbol {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* -------------------------------------------------------------
+ * 4. Score Dashboard Styling
+ * ------------------------------------------------------------- */
+.score-dashboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast);
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-slate-500);
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-slate-900);
+}
+
+/* Highlight score change */
+.stat-card.active-stat {
+  border-color: var(--color-slate-400);
+}
+
+/* -------------------------------------------------------------
+ * 5. Game Screen Footer / Controls
+ * ------------------------------------------------------------- */
+.game-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.game-footer .btn-secondary {
+  flex: 1;
+}
+
+/* Screen transition keyframes */
+.animate-fade-in {
+  animation: fade-in-up var(--transition-slow) forwards;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Custom responsiveness settings */
+@media (max-width: 400px) {
+  .app-container {
+    padding: 16px;
+  }
+  .board-card {
+    padding: 12px;
+  }
+  .board-grid {
+    gap: 8px;
+  }
+  .landing-title {
+    font-size: 28px;
+  }
+  .difficulty-card {
+    padding: 12px;
+    gap: 12px;
+  }
+}

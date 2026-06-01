@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TicTacToe AI</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Play a clean, minimalist Tic-Tac-Toe game against an intelligent AI opponent with multiple difficulty levels.">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- LANDING SCREEN -->
+    <section id="screen-landing" class="screen active">
+      <div class="screen-content animate-fade-in">
+        <div class="logo-container">
+          <svg class="ai-logo" width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="80" height="80" rx="20" fill="var(--color-white)" stroke="var(--color-border)" stroke-width="1"/>
+            <!-- Grid Lines -->
+            <line x1="30" y1="20" x2="30" y2="60" stroke="var(--color-border)" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="50" y1="20" x2="50" y2="60" stroke="var(--color-border)" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="20" y1="30" x2="60" y2="30" stroke="var(--color-border)" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="20" y1="50" x2="60" y2="50" stroke="var(--color-border)" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- AI Pulse Path -->
+            <circle cx="30" cy="30" r="4" fill="var(--color-peony)" class="logo-node-peony"/>
+            <circle cx="50" cy="50" r="4" fill="var(--color-sage)" class="logo-node-sage"/>
+            <path d="M30 30 L50 50" stroke="var(--color-slate-400)" stroke-width="1.5" stroke-dasharray="3 3" stroke-linecap="round"/>
+            <!-- Center Glowing Node -->
+            <circle cx="40" cy="40" r="5" fill="var(--color-peony)" fill-opacity="0.15"/>
+            <circle cx="40" cy="40" r="2.5" fill="var(--color-peony)"/>
+          </svg>
+        </div>
+        <h1 class="landing-title">TicTacToe AI</h1>
+        <p class="landing-subtitle">Play Tic-Tac-Toe against an intelligent AI opponent.</p>
+        <button id="btn-start" class="btn-primary">
+          <span>Start Game</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 12L10 8L6 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- DIFFICULTY SELECTION SCREEN -->
+    <section id="screen-difficulty" class="screen">
+      <div class="screen-content animate-fade-in">
+        <h2 class="section-title">Select Difficulty</h2>
+        <p class="section-subtitle font-inter">Choose your opponent's level of intelligence.</p>
+        
+        <div class="difficulty-cards-container">
+          <!-- Easy Card -->
+          <div class="difficulty-card easy" data-difficulty="easy">
+            <div class="card-icon-wrapper">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/>
+              </svg>
+            </div>
+            <div class="card-info">
+              <h3>Easy</h3>
+              <p>Beginner-friendly AI. Great for learning and quick plays.</p>
+            </div>
+            <div class="card-indicator"></div>
+          </div>
+
+          <!-- Medium Card -->
+          <div class="difficulty-card medium" data-difficulty="medium">
+            <div class="card-icon-wrapper">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                <path d="M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M12 8V16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="card-info">
+              <h3>Medium</h3>
+              <p>Balanced gameplay. Tactically smart and keeps you on your toes.</p>
+            </div>
+            <div class="card-indicator"></div>
+          </div>
+
+          <!-- Hard Card -->
+          <div class="difficulty-card hard" data-difficulty="hard">
+            <div class="card-icon-wrapper">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-width="2"/>
+                <path d="M12 6V12L16 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="card-info">
+              <h3>Hard</h3>
+              <p>Minimax AI. Unbeatable intelligence. Can you force a draw?</p>
+            </div>
+            <div class="card-indicator"></div>
+          </div>
+        </div>
+
+        <button id="btn-back-landing" class="btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 12L6 8L10 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Back</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- GAME PLAY SCREEN -->
+    <section id="screen-game" class="screen">
+      <div class="game-container animate-fade-in">
+        
+        <!-- Header Info Bar -->
+        <header class="game-header">
+          <div class="header-left">
+            <span id="game-difficulty-badge" class="badge">Hard Mode</span>
+          </div>
+          <div class="header-right">
+            <span id="turn-indicator" class="turn-indicator">Your Turn (X)</span>
+          </div>
+        </header>
+
+        <!-- Board Card -->
+        <div class="board-card">
+          <div id="board-grid" class="board-grid">
+            <button class="cell" data-index="0" id="cell-0" aria-label="Cell 1"></button>
+            <button class="cell" data-index="1" id="cell-1" aria-label="Cell 2"></button>
+            <button class="cell" data-index="2" id="cell-2" aria-label="Cell 3"></button>
+            <button class="cell" data-index="3" id="cell-3" aria-label="Cell 4"></button>
+            <button class="cell" data-index="4" id="cell-4" aria-label="Cell 5"></button>
+            <button class="cell" data-index="5" id="cell-5" aria-label="Cell 6"></button>
+            <button class="cell" data-index="6" id="cell-6" aria-label="Cell 7"></button>
+            <button class="cell" data-index="7" id="cell-7" aria-label="Cell 8"></button>
+            <button class="cell" data-index="8" id="cell-8" aria-label="Cell 9"></button>
+          </div>
+        </div>
+
+        <!-- Score Dashboard -->
+        <div class="score-dashboard">
+          <div class="stat-card">
+            <span class="stat-label">Player (X)</span>
+            <span id="score-player" class="stat-value">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Draws</span>
+            <span id="score-draws" class="stat-value">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">AI (O)</span>
+            <span id="score-ai" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <!-- Bottom Controls -->
+        <footer class="game-footer">
+          <button id="btn-restart" class="btn-secondary" title="Restart Game">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M1.5 8C1.5 11.5899 4.41015 14.5 8 14.5C11.5899 14.5 14.5 11.5899 14.5 8C14.5 4.41015 11.5899 1.5 8 1.5M8 1.5V4.5M8 1.5H5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Restart</span>
+          </button>
+          <button id="btn-menu" class="btn-secondary" title="Back to Menu">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M2.5 12H13.5M2.5 8H13.5M2.5 4H13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Menu</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- JavaScript file -->
+  <script src="script.js"></script>
+</body>
+</html>

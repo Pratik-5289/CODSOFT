@@ -1,83 +1,28 @@
-# Octo-ai · Intelligent Rule-Based Chat Assistant
+# CODSOFT Internship - Artificial Intelligence
 
-Octo-ai is a complete web application chatbot project. It features a premium, responsive React user interface (inspired by modern developer platforms) and a lightweight Python Flask backend that runs a rule-based NLP (Natural Language Processing) query matching engine.
-
----
-
-## 📂 Project Directory Structure
-
-The project has been arranged into a clean, separated structure suitable for deployment and Git submission:
-
-```text
-octo-ai/
-├── backend/               # Python Flask NLP Backend Server
-│   ├── app.py             # Main entry point (CORS, server setup, error handling)
-│   ├── chatbot.py         # Predefined conversation rules & NLP text-cleansing
-│   ├── requirements.txt   # Python dependency packages (Flask, Flask-CORS)
-│   └── README.md          # Backend-specific startup guide
-│
-├── frontend/              # Vite + React + TanStack Start Frontend App
-│   ├── src/               # Application source code
-│   │   ├── components/    # Reusable React components (Navbar, ChatbotPreview, etc.)
-│   │   ├── routes/        # App routing definitions
-│   │   └── ...            
-│   ├── package.json       # Node package manager configurations & scripts
-│   ├── tsconfig.json      # TypeScript compiler configuration
-│   ├── vite.config.ts     # Vite bundler rules & plugins
-│   └── ...
-│
-├── .gitignore             # Root-level configuration to ignore dev cache & node_modules
-└── README.md              # Main project description & setup guide (this file)
-```
+This repository contains the projects developed during the **CodSoft Artificial Intelligence Internship Program**.
 
 ---
 
-## ⚡ Quick Start Guide
+## 📂 Repository Structure
 
-To run this project locally, ensure you have **Python 3.8+** and **Node.js 20.19+** (or **Bun**) installed on your PC.
+The projects are organized into separate folders for clean submission:
 
-### 1. Launch the Backend Server
-1. Navigate to the `backend` directory:
-   ```bash
-   cd backend
-   ```
-2. Install Python dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Start the Flask server:
-   ```bash
-   python app.py
-   ```
-   *The backend will boot up and run on `http://127.0.0.1:5000`.*
-
-### 2. Launch the Frontend Application
-1. Open a new terminal window and navigate to the `frontend` directory:
-   ```bash
-   cd frontend
-   ```
-2. Install Node dependencies:
-   ```bash
-   npm install
-   # or if you use Bun
-   bun install
-   ```
-3. Run the Vite development server:
-   ```bash
-   npm run dev
-   # or
-   bun run dev
-   ```
-   *The frontend will boot up and run on `http://localhost:8080/`. Open this URL in your web browser, scroll down to the **Live Preview** section, and enjoy the interactive chatbot experience!*
+* **[Task 1: Chatbot](Task1_Chatbot/)**
+  * An intelligent, responsive web chatbot. It features a modern React interface (inspired by developer productivity platforms) paired with a lightweight Python Flask NLP backend utilizing rule-based query matching.
+* **[Task 2: Tic-Tac-Toe AI](Task2_TicTacToe_AI/)**
+  * A clean and minimalist single-page Tic-Tac-Toe web application. It includes three difficulty levels (Easy, Medium, Hard), scoring trackers, and an unbeatable opponent powered by the **Minimax Algorithm** in Hard mode.
 
 ---
 
-## 💬 Predefined Chatbot Rules
+## ⚡ Task Summaries
 
-The backend processes queries (case-insensitively and removing double-spaces) matching them to these predefined responses:
-1. **Greetings** (`"hello"`, `"hi"`, `"hey"`) ➔ `"Hello! How can I help you today?"`
-2. **Well-being inquiries** (`"how are you"`) ➔ `"I'm doing well. Thank you for asking!"`
-3. **Bot Identity** (`"what is your name"`) ➔ `"I am a rule-based chatbot."`
-4. **Academic queries** (`"college"`, `"exam"`, `"assignment"`) ➔ `"Please contact your faculty or check the college portal."`
-5. **Farewell** (`"bye"`, `"goodbye"`) ➔ `"Goodbye! Have a great day."`
-6. **Fallback** (No match found) ➔ `"Sorry, I don't understand that question."`
+### 1. [Task 1: Chatbot](Task1_Chatbot/)
+- **Vibe**: Dark mode, responsive developer assistant layout.
+- **Core logic**: Predefined regex matching rules and text normalization.
+- **Tech Stack**: React, Vite, TypeScript, Python (Flask), CSS.
+
+### 2. [Task 2: Tic-Tac-Toe AI](Task2_TicTacToe_AI/)
+- **Vibe**: Clean light theme with warm Peach-Cream, Maroon, Red, and Yellow summer tones.
+- **Core logic**: Unbeatable Minimax game decision-tree search for optimal moves.
+- **Tech Stack**: HTML5, Vanilla CSS3, ES6+ JavaScript.
