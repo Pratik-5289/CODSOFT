@@ -1,0 +1,41 @@
+# Task-3-Image-Captioning-System GitIgnore
+
+# Node / Frontend Dev Dependencies
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# Python / FastAPI Backend Dev Dependencies
+backend/__pycache__/
+backend/*.py[cod]
+backend/*.pyd
+backend/.pytest_cache/
+backend/venv/
+backend/.venv/
+backend/env/
+backend/.env
+
+# Local Databases
+backend/*.db
+backend/caption_generator.db
+*.db
+
+# Logs
+*.log
+logs/
+
+# Static Uploads and Cached Models
+backend/static/uploads/*
+!backend/static/uploads/.gitkeep
+backend/static/models/*
+!backend/static/models/.gitkeep
+
+# IDEs/OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

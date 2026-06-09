@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Image Caption Generator</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for premium analytics graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              dark: '#0B132B',
+              navy: '#1C2541',
+              blue: '#3A86C8',
+              cyan: '#06B6D4',
+              teal: '#0D9488',
+              light: '#F8FAFC',
+              cardDark: '#1E293B',
+              cardLight: '#FFFFFF',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .glass-card-dark {
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    }
+    .glass-card-light {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.04);
+    }
+    .glow-cyan {
+      box-shadow: 0 0 25px rgba(6, 182, 212, 0.12);
+    }
+    .glow-blue {
+      box-shadow: 0 0 25px rgba(58, 134, 200, 0.12);
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.3);
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-[#0B132B] text-slate-100 min-h-screen relative overflow-x-hidden font-sans">
+  
+  <!-- BACKGROUND DECORATIONS -->
+  <div class="absolute top-[-10%] right-[-10%] w-[600px] h-[600px] rounded-full bg-brand-cyan/5 blur-[120px] pointer-events-none z-0"></div>
+  <div class="absolute bottom-[-10%] left-[-10%] w-[600px] h-[600px] rounded-full bg-brand-blue/5 blur-[120px] pointer-events-none z-0"></div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="min-h-screen flex flex-col md:flex-row relative z-10">
+
+    <!-- 1. SIDEBAR (Hidden on Landing and Logins) -->
+    <aside id="app-sidebar" class="hidden md:flex flex-col w-64 border-r border-slate-800 bg-[#1C2541]/90 transition-all duration-300">
+      <!-- Sidebar Brand Header -->
+      <div class="h-20 flex items-center px-6 gap-3 border-b border-slate-800">
+        <i data-lucide="compass" class="h-8 w-8 text-brand-cyan animate-pulse"></i>
+        <span class="font-extrabold text-xl tracking-wider bg-gradient-to-r from-brand-blue to-brand-cyan bg-clip-text text-transparent">
+          CAPTION.AI
+        </span>
+      </div>
+
+      <!-- Navigation menus -->
+      <nav class="flex-1 py-8 px-4 space-y-1.5">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-brand-cyan bg-gradient-to-r from-brand-blue/15 to-brand-cyan/15 border border-brand-cyan/25 scale-[1.01] transition-all duration-200">
+          <i data-lucide="layout-dashboard" class="h-5 w-5"></i> Dashboard
+        </button>
+        <button onclick="switchTab('caption')" id="nav-caption" class="flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all duration-200">
+          <i data-lucide="sparkles" class="h-5 w-5"></i> Generate AI
+        </button>
+        <button onclick="switchTab('history')" id="nav-history" class="flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all duration-200">
+          <i data-lucide="history" class="h-5 w-5"></i> History Logs
+        </button>
+        <button onclick="switchTab('profile')" id="nav-profile" class="flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all duration-200">
+          <i data-lucide="user" class="h-5 w-5"></i> My Profile
+        </button>
+        <button onclick="switchTab('admin')" id="nav-admin" class="hidden flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all duration-200">
+          <i data-lucide="shield-alert" class="h-5 w-5"></i> Admin panel
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-4 border-t border-slate-800 space-y-4">
+        <button onclick="toggleTheme()" class="flex items-center justify-between w-full px-4 py-2.5 rounded-xl border border-slate-800 hover:bg-slate-800 transition-colors text-xs font-semibold">
+          <span>Toggle Appearance</span>
+          <i data-lucide="sun" id="theme-btn-icon" class="h-4.5 w-4.5 text-yellow-400"></i>
+        </button>
+        
+        <div class="flex items-center justify-between px-2">
+          <div class="truncate pr-2">
+            <p id="sidebar-username" class="text-sm font-bold truncate">User</p>
+            <p id="sidebar-role" class="text-[10px] text-slate-500 truncate capitalize">Standard level</p>
+          </div>
+          <button onclick="logout()" class="p-2 rounded-xl bg-slate-800 hover:bg-red-500 hover:text-white transition-colors" title="Sign Out">
+            <i data-lucide="log-out" class="h-4.5 w-4.5"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MOBILE NAV BAR -->
+    <header id="mobile-header" class="hidden md:hidden h-16 flex items-center justify-between px-6 border-b border-slate-800 bg-[#1C2541]/90 z-20">
+      <div class="flex items-center gap-2">
+        <i data-lucide="compass" class="h-7 w-7 text-brand-cyan"></i>
+        <span class="font-extrabold text-sm tracking-wider bg-gradient-to-r from-brand-blue to-brand-cyan bg-clip-text text-transparent">CAPTION.AI</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="logout()" class="p-2 rounded-lg bg-slate-850 hover:bg-red-500 text-slate-300 hover:text-white transition-colors">
+          <i data-lucide="log-out" class="h-4 w-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. MAIN WORKSPACE CONTAINER -->
+    <main class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP HEADER (Desktop only) -->
+      <header id="app-top-header" class="hidden md:flex h-20 items-center justify-between px-8 border-b border-slate-800/50 bg-[#0B132B]/50 backdrop-blur-md">
+        <h2 id="top-header-title" class="text-xl font-bold tracking-tight">Dashboard Overview</h2>
+        <span class="px-3.5 py-1 text-[10px] rounded-full border border-brand-cyan/30 text-brand-cyan font-bold bg-brand-cyan/5">
+          Model Engine: BLIP/ViT-GPT2
+        </span>
+      </header>
+
+      <!-- CONTENT SECTIONS CONTAINER -->
+      <div class="flex-1 p-6 md:p-8 overflow-y-auto z-10">
+
+        <!-- ================= LANDING SECTION ================= -->
+        <section id="sec-landing" class="max-w-6xl mx-auto py-12 space-y-16 text-center">
+          <div class="space-y-6 max-w-3xl mx-auto">
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-brand-cyan/30 text-brand-cyan bg-brand-cyan/5">
+              Deep Learning Vision Platform
+            </span>
+            <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.15]">
+              Transform Images into <br>
+              <span class="bg-gradient-to-r from-brand-blue via-cyan-400 to-emerald-400 bg-clip-text text-transparent">
+                Intelligent Narratives
+              </span>
+            </h1>
+            <p class="text-slate-400 text-base max-w-xl mx-auto leading-relaxed">
+              Analyze, describe, index, and translate visual content instantly with our advanced pretrained neural network pipeline.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+              <button onclick="switchTab('login')" class="flex items-center gap-2 px-8 py-4 rounded-xl bg-gradient-to-r from-brand-blue to-brand-cyan text-white font-bold shadow-lg shadow-brand-blue/20 hover:scale-105 active:scale-95 transition-all">
+                Enter AI Lab <i data-lucide="arrow-right" class="h-5 w-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Feature Cards Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
+            <div class="p-6 rounded-2xl border border-slate-800/80 bg-[#1C2541]/30 hover:bg-[#1C2541]/50 text-left transition-all duration-300">
+              <div class="p-3 rounded-lg bg-cyan-500/10 text-brand-cyan w-fit mb-4">
+                <i data-lucide="sparkles" class="h-6 w-6"></i>
+              </div>
+              <h3 class="font-bold text-base mb-1.5">AI Descriptions</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">Generate rich contextual descriptions using pre-trained BLIP or ViT-GPT2 transformers.</p>
+            </div>
+            <div class="p-6 rounded-2xl border border-slate-800/80 bg-[#1C2541]/30 hover:bg-[#1C2541]/50 text-left transition-all duration-300">
+              <div class="p-3 rounded-lg bg-blue-500/10 text-brand-blue w-fit mb-4">
+                <i data-lucide="eye" class="h-6 w-6"></i>
+              </div>
+              <h3 class="font-bold text-base mb-1.5">Object Detection</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">Extract and tag prominent objects in the scene using pre-trained Faster R-CNN layers.</p>
+            </div>
+            <div class="p-6 rounded-2xl border border-slate-800/80 bg-[#1C2541]/30 hover:bg-[#1C2541]/50 text-left transition-all duration-300">
+              <div class="p-3 rounded-lg bg-emerald-500/10 text-brand-cyan w-fit mb-4">
+                <i data-lucide="search" class="h-6 w-6"></i>
+              </div>
+              <h3 class="font-bold text-base mb-1.5">OCR Text Readout</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">Scan, process, and extract text written inside images using EasyOCR pipelines.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= LOGIN SECTION ================= -->
+        <section id="sec-login" class="hidden max-w-md mx-auto py-12">
+          <div class="p-8 rounded-3xl border border-slate-800 glass-card-dark space-y-6">
+            <div class="text-center space-y-1">
+              <h2 class="text-xl font-bold">Sign In to Dashboard</h2>
+              <p class="text-xs text-slate-400">Deep Learning Vision Workspace</p>
+            </div>
+
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+              <div id="login-error-alert" class="hidden p-3.5 rounded-xl border border-red-500/20 bg-red-500/10 text-red-500 text-xs flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="h-4.5 w-4.5 shrink-0"></i>
+                <span id="login-error-msg">Incorrect credentials</span>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Username</label>
+                <div class="relative">
+                  <i data-lucide="user" class="absolute left-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400"></i>
+                  <input type="text" id="login-username" placeholder="Enter username" class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-800 bg-[#0B132B]/85 outline-none text-xs text-white focus:border-brand-cyan transition-all">
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Password</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400"></i>
+                  <input type="password" id="login-password" placeholder="••••••••" class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-800 bg-[#0B132B]/85 outline-none text-xs text-white focus:border-brand-cyan transition-all">
+                </div>
+              </div>
+
+              <button type="submit" id="login-submit-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-blue to-brand-cyan text-white font-bold text-xs hover:shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                Sign In
+              </button>
+            </form>
+
+            <div class="p-3.5 rounded-xl bg-[#0B132B]/60 text-[10px] text-slate-400 border border-slate-800">
+              <span class="font-bold text-brand-cyan block mb-0.5">DEV CREDENTIALS</span>
+              Admin Account: <code class="text-brand-blue font-semibold">admin</code> / <code class="text-brand-blue font-semibold">admin123</code>
+            </div>
+
+            <div class="text-center text-xs text-slate-400 pt-2">
+              Don't have an account? <button onclick="switchTab('register')" class="font-bold text-brand-cyan hover:underline">Sign Up</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= REGISTER SECTION ================= -->
+        <section id="sec-register" class="hidden max-w-md mx-auto py-8">
+          <div class="p-8 rounded-3xl border border-slate-800 glass-card-dark space-y-6">
+            <div class="text-center space-y-1">
+              <h2 class="text-xl font-bold">Create Developer Profile</h2>
+              <p class="text-xs text-slate-400">Deep Learning Vision Workspace</p>
+            </div>
+
+            <form onsubmit="handleRegisterSubmit(event)" class="space-y-4">
+              <div id="register-error-alert" class="hidden p-3.5 rounded-xl border border-red-500/20 bg-red-500/10 text-red-500 text-xs flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="h-4.5 w-4.5 shrink-0"></i>
+                <span id="register-error-msg">Failed to create profile</span>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Username</label>
+                <div class="relative">
+                  <i data-lucide="user" class="absolute left-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400"></i>
+                  <input type="text" id="register-username" placeholder="Choose username" class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-800 bg-[#0B132B]/85 outline-none text-xs text-white focus:border-brand-cyan transition-all">
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Email Address</label>
+                <div class="relative">
+                  <i data-lucide="mail" class="absolute left-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400"></i>
+                  <input type="email" id="register-email" placeholder="name@domain.com" class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-800 bg-[#0B132B]/85 outline-none text-xs text-white focus:border-brand-cyan transition-all">
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Password</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400"></i>
+                  <input type="password" id="register-password" placeholder="Min 6 characters" class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-800 bg-[#0B132B]/85 outline-none text-xs text-white focus:border-brand-cyan transition-all">
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Confirm Password</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400"></i>
+                  <input type="password" id="register-confirm-password" placeholder="Re-enter password" class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-800 bg-[#0B132B]/85 outline-none text-xs text-white focus:border-brand-cyan transition-all">
+                </div>
+              </div>
+
+              <button type="submit" id="register-submit-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-blue to-brand-cyan text-white font-bold text-xs hover:shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                Create Profile
+              </button>
+            </form>
+
+            <div class="text-center text-xs text-slate-400 pt-2">
+              Already have an account? <button onclick="switchTab('login')" class="font-bold text-brand-cyan hover:underline">Sign In</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= DASHBOARD SECTION ================= -->
+        <section id="sec-dashboard" class="hidden space-y-8">
+          <!-- Stats row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Uploads count -->
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark flex justify-between items-center">
+              <div class="space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Uploaded Images</span>
+                <p id="stat-images" class="text-2xl font-bold">0</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-brand-blue/10 text-brand-blue">
+                <i data-lucide="image" class="h-6 w-6"></i>
+              </div>
+            </div>
+            <!-- Captions count -->
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark flex justify-between items-center">
+              <div class="space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">AI Captions</span>
+                <p id="stat-captions" class="text-2xl font-bold">0</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-brand-cyan/10 text-brand-cyan">
+                <i data-lucide="sparkles" class="h-6 w-6"></i>
+              </div>
+            </div>
+            <!-- Active Model -->
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark flex justify-between items-center">
+              <div class="space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Model Loaded</span>
+                <p id="stat-model" class="text-sm font-bold truncate max-w-[140px]">BLIP (HF)</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400">
+                <i data-lucide="layers" class="h-6 w-6"></i>
+              </div>
+            </div>
+            <!-- Hardware -->
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark flex justify-between items-center">
+              <div class="space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Hardware Tier</span>
+                <p id="stat-hardware" class="text-sm font-bold">CPU Engine</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-purple-500/10 text-purple-400">
+                <i data-lucide="cpu" class="h-6 w-6"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark lg:col-span-2 space-y-4">
+              <div class="flex justify-between items-center">
+                <h3 class="font-bold text-sm flex items-center gap-1.5"><i data-lucide="trending-up" class="h-4.5 w-4.5 text-brand-cyan"></i> Caption Run Activities</h3>
+                <span class="text-[10px] text-slate-400">Daily Runs</span>
+              </div>
+              <!-- Chart.js canvas wrapper -->
+              <div class="h-60 w-full relative">
+                <canvas id="dashboard-runs-chart"></canvas>
+              </div>
+            </div>
+            
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark flex flex-col items-center justify-center text-center space-y-4">
+              <div class="p-4 rounded-full bg-slate-800/40 text-brand-cyan border border-slate-800 animate-pulse">
+                <i data-lucide="compass" class="h-10 w-10"></i>
+              </div>
+              <div class="space-y-1">
+                <h4 class="font-bold text-sm">Image Captioning Laboratory</h4>
+                <p class="text-xs text-slate-400 max-w-[200px]">Launch uploader tools to test model parameter mappings.</p>
+              </div>
+              <button onclick="switchTab('caption')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-blue to-brand-cyan text-white text-xs font-bold shadow hover:shadow-lg transition-all active:scale-95">
+                Open Workspace
+              </button>
+            </div>
+          </div>
+
+          <!-- Recent Uploads activity list -->
+          <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark space-y-4">
+            <div class="flex justify-between items-center">
+              <h3 class="font-bold text-sm flex items-center gap-1.5"><i data-lucide="history" class="h-4.5 w-4.5 text-brand-cyan"></i> Recent Activities</h3>
+              <button onclick="switchTab('history')" class="text-xs font-bold text-brand-cyan hover:underline">View All Logs</button>
+            </div>
+            
+            <!-- Table wrapper -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                    <th class="pb-3 w-16">Preview</th>
+                    <th class="pb-3 pl-4">Primary Caption</th>
+                    <th class="pb-3 w-24">Confidence</th>
+                    <th class="pb-3 text-right">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-recent-rows" class="divide-y divide-slate-800/50 text-xs text-slate-300">
+                  <!-- JS filled rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= CAPTION WORKSPACE SECTION ================= -->
+        <section id="sec-caption" class="hidden max-w-5xl mx-auto space-y-8">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+            
+            <!-- Upload Dropzone card -->
+            <div class="space-y-6">
+              <h3 class="font-bold text-sm">Upload Source File</h3>
+
+              <!-- Drag and drop block -->
+              <div
+                id="caption-dropzone"
+                ondragover="handleDragOver(event)"
+                ondragleave="handleDragLeave(event)"
+                ondrop="handleDrop(event)"
+                onclick="triggerFileInput()"
+                class="w-full aspect-[4/3] rounded-3xl border-2 border-dashed border-slate-800 bg-[#1C2541]/10 hover:border-slate-700 hover:bg-[#1C2541]/25 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-all duration-300"
+              >
+                <input type="file" id="caption-file-input" onchange="handleFileSelect(event)" accept=".jpg,.jpeg,.png,.webp" class="hidden">
+                
+                <div id="dropzone-empty-state" class="space-y-4 flex flex-col items-center">
+                  <div class="p-3.5 rounded-full bg-slate-800/60 text-brand-cyan glow-cyan border border-slate-800">
+                    <i data-lucide="upload-cloud" class="h-7 w-7"></i>
+                  </div>
+                  <div class="space-y-1">
+                    <p class="font-bold text-xs text-slate-200">Drag & Drop Image Here</p>
+                    <p class="text-[10px] text-slate-500">or click to browse your folders</p>
+                  </div>
+                </div>
+
+                <div id="dropzone-preview-state" class="hidden w-full h-full relative flex flex-col justify-center items-center">
+                  <!-- Cross icon to clear -->
+                  <button onclick="clearUploadedFile(event)" class="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 hover:bg-red-500 text-white z-10">
+                    <i data-lucide="x" class="h-4 w-4"></i>
+                  </button>
+                  <img id="upload-preview-img" src="" alt="preview" class="w-full h-full object-contain rounded-xl border border-slate-800">
+                </div>
+              </div>
+
+              <!-- Validate error alerts -->
+              <div id="workspace-error-alert" class="hidden p-3.5 rounded-xl border border-red-500/25 bg-red-500/10 text-red-500 text-xs"></div>
+
+              <!-- Main action generate triggers -->
+              <button onclick="runAnalysisPipeline()" id="workspace-action-btn" class="hidden w-full py-4 rounded-xl bg-gradient-to-r from-brand-blue to-brand-cyan text-white font-bold text-xs shadow-lg shadow-brand-blue/20 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+                <i data-lucide="sparkles" class="h-4 w-4"></i> Generate AI Caption
+              </button>
+            </div>
+
+            <!-- Analysis results board -->
+            <div class="space-y-6">
+              <h3 class="font-bold text-sm">Analysis Output</h3>
+
+              <!-- Loading spinner -->
+              <div id="workspace-loading-card" class="hidden p-12 text-center border border-slate-800 rounded-3xl bg-[#1C2541]/10 space-y-4">
+                <div class="relative w-12 h-12 mx-auto">
+                  <div class="absolute inset-0 border-4 border-brand-cyan/20 rounded-full"></div>
+                  <div class="absolute inset-0 border-4 border-brand-cyan border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <div class="space-y-1">
+                  <p class="font-bold text-xs text-slate-350">Processing visual layers...</p>
+                  <p id="workspace-loading-msg" class="text-[10px] text-slate-500"></p>
+                </div>
+              </div>
+
+              <!-- Empty output state -->
+              <div id="workspace-empty-card" class="p-12 text-center border border-dashed border-slate-800 rounded-3xl bg-[#1C2541]/10">
+                <i data-lucide="sparkles" class="h-10 w-10 text-slate-600 mx-auto mb-3"></i>
+                <p class="text-xs text-slate-500">Run the generation pipeline to view descriptions, confidence scores, OCR outputs, and tags.</p>
+              </div>
+
+              <!-- Actual Result Card -->
+              <div id="workspace-result-card" class="hidden space-y-6 animate-slide-up">
+                
+                <!-- Main description card -->
+                <div class="p-6 rounded-3xl border border-slate-800 glass-card-dark space-y-4">
+                  <div class="flex justify-between items-center">
+                    <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-cyan/10 border border-brand-cyan/20 text-brand-cyan">AI Description</span>
+                    <span id="result-confidence" class="text-xs font-semibold text-brand-cyan">Confidence: 98%</span>
+                  </div>
+
+                  <div class="space-y-3">
+                    <p id="result-caption-text" class="text-base font-bold leading-relaxed">"A puppy playing in a park grass field."</p>
+                    
+                    <!-- Translation box -->
+                    <div id="translation-result-box" class="hidden p-3 rounded-xl border border-brand-blue/10 bg-brand-blue/5 border-dashed text-xs">
+                      <p id="translation-result-text" class="font-semibold text-brand-cyan italic">"[Traduction]: ..."</p>
+                    </div>
+                  </div>
+
+                  <!-- Toolbar controls -->
+                  <div class="flex items-center justify-between border-t border-slate-800 pt-4 mt-6">
+                    <button onclick="speakGeneratedText()" id="narration-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-bold bg-slate-800 hover:bg-brand-cyan hover:text-brand-dark transition-colors">
+                      <i data-lucide="volume-2" class="h-4 w-4"></i> Narrate
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                      <button onclick="copyGeneratedCaption()" class="p-2 rounded-lg border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition-all relative" title="Copy text">
+                        <i data-lucide="copy" id="btn-copy-icon" class="h-4 w-4"></i>
+                      </button>
+                      <button onclick="downloadPDFReport()" class="p-2 rounded-lg border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition-all" title="Download PDF Report">
+                        <i data-lucide="download" class="h-4 w-4"></i>
+                      </button>
+                      <button onclick="forceRegenerate()" class="p-2 rounded-lg border border-slate-800 hover:bg-slate-800 text-amber-500 hover:text-white transition-all" title="Regenerate Description">
+                        <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Translation launcher row -->
+                <div class="p-4 rounded-xl border border-slate-800 bg-[#1C2541]/40 flex justify-between items-center text-xs">
+                  <span class="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase"><i data-lucide="languages" class="h-4.5 w-4.5 text-brand-cyan"></i> Translation Engine</span>
+                  <select id="translation-lang-select" onchange="runLiveTranslation(this.value)" class="px-2 py-1.5 rounded-lg border border-slate-800 bg-[#0B132B] text-xs outline-none cursor-pointer">
+                    <option value="en">English (Original)</option>
+                    <option value="es">Spanish (Español)</option>
+                    <option value="fr">French (Français)</option>
+                    <option value="de">German (Deutsch)</option>
+                    <option value="zh">Chinese (中文)</option>
+                  </select>
+                </div>
+
+                <!-- Clickable alternate suggestions list -->
+                <div id="alternate-suggestions-box" class="space-y-2">
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide block">Alternative Suggestions (click to swap)</span>
+                  <div id="suggestions-list" class="space-y-2">
+                    <!-- Suggestions items inserted here -->
+                  </div>
+                </div>
+
+                <!-- Tab layout for tags / OCR -->
+                <div class="space-y-3">
+                  <!-- Tab buttons -->
+                  <div class="flex border-b border-slate-800 gap-6 text-xs font-semibold">
+                    <button onclick="switchWorkspaceTab('analysis')" id="tab-analysis" class="pb-2 border-b-2 border-brand-cyan text-brand-cyan">Analysis Details</button>
+                    <button onclick="switchWorkspaceTab('ocr')" id="tab-ocr" class="pb-2 border-b-2 border-transparent text-slate-400">OCR Extracted Text</button>
+                  </div>
+
+                  <!-- Tab Analysis Body -->
+                  <div id="workspace-tab-analysis-body" class="space-y-4 text-xs pt-1">
+                    <div class="space-y-1.5">
+                      <span class="text-[10px] font-bold text-slate-400 uppercase block">Detected Scene Objects</span>
+                      <div id="detected-tags-container" class="flex gap-2 flex-wrap"></div>
+                    </div>
+                    <div class="space-y-1.5">
+                      <span class="text-[10px] font-bold text-slate-400 uppercase block">Contextual AI Summary</span>
+                      <p id="result-summary-text" class="text-[11px] text-slate-400 leading-relaxed"></p>
+                    </div>
+                  </div>
+
+                  <!-- Tab OCR Body -->
+                  <div id="workspace-tab-ocr-body" class="hidden pt-1 space-y-3">
+                    <pre id="ocr-extracted-text" class="p-3.5 rounded-xl border border-slate-800 bg-[#0B132B] text-[10px] font-mono leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto"></pre>
+                    <button onclick="copyOCRText()" class="flex items-center gap-1.5 text-xs text-brand-cyan hover:underline font-bold">
+                      <i data-lucide="copy" class="h-3.5 w-3.5"></i> Copy OCR Text
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ================= HISTORY SECTION ================= -->
+        <section id="sec-history" class="hidden space-y-6 max-w-4xl mx-auto">
+          <!-- Search Row -->
+          <form onsubmit="handleHistorySearch(event)" class="flex flex-col sm:flex-row gap-4 items-center">
+            <div class="relative w-full flex-1">
+              <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400"></i>
+              <input type="text" id="history-search-input" placeholder="Search logs by description, tags, summary or OCR text..." class="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-800 bg-[#1C2541]/20 outline-none text-xs text-white focus:border-brand-cyan">
+            </div>
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-brand-blue to-brand-cyan text-white font-bold text-xs hover:shadow-lg transition-all active:scale-[0.98]">
+              Search Logs
+            </button>
+          </form>
+
+          <!-- History items stack -->
+          <div id="history-logs-container" class="space-y-4">
+            <!-- JS populated dynamic logs -->
+          </div>
+
+          <!-- Load more trigger -->
+          <div id="history-load-more-box" class="hidden text-center pt-4">
+            <button onclick="loadMoreHistory()" class="px-6 py-2.5 rounded-xl border border-slate-800 hover:bg-slate-800 text-xs font-semibold">
+              Load More Logs
+            </button>
+          </div>
+        </section>
+
+        <!-- ================= PROFILE SECTION ================= -->
+        <section id="sec-profile" class="hidden max-w-4xl mx-auto space-y-6">
+          <div id="profile-success-alert" class="hidden p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 text-xs flex items-center gap-2">
+            <i data-lucide="check-circle" class="h-4.5 w-4.5"></i>
+            <span id="profile-success-msg">Details updated successfully!</span>
+          </div>
+
+          <div id="profile-error-alert" class="hidden p-4 rounded-xl border border-red-500/25 bg-red-500/10 text-red-500 text-xs flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="h-4.5 w-4.5"></i>
+            <span id="profile-error-msg">Failed to update details</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Details Card -->
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark space-y-4">
+              <h3 class="font-bold text-sm flex items-center gap-2"><i data-lucide="user" class="h-5 w-5 text-brand-cyan"></i> Account Credentials</h3>
+              <form onsubmit="handleProfileDetailsUpdate(event)" class="space-y-4">
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-bold text-slate-400 uppercase">Username</label>
+                  <input type="text" id="profile-username" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-[#0B132B] outline-none text-xs">
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-bold text-slate-400 uppercase">Email Address</label>
+                  <input type="email" id="profile-email" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-[#0B132B] outline-none text-xs">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-blue to-brand-cyan text-white font-bold text-xs shadow hover:shadow-lg active:scale-95 transition-all">
+                  Update Details
+                </button>
+              </form>
+            </div>
+
+            <!-- Password Card -->
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark space-y-4">
+              <h3 class="font-bold text-sm flex items-center gap-2"><i data-lucide="lock" class="h-5 w-5 text-brand-blue"></i> Change Password</h3>
+              <form onsubmit="handleProfilePasswordUpdate(event)" class="space-y-4">
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-bold text-slate-400 uppercase">New Password</label>
+                  <input type="password" id="profile-new-password" placeholder="Enter new password" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-[#0B132B] outline-none text-xs">
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-bold text-slate-400 uppercase">Confirm Password</label>
+                  <input type="password" id="profile-confirm-password" placeholder="Confirm new password" class="w-full px-4 py-2.5 rounded-xl border border-slate-800 bg-[#0B132B] outline-none text-xs">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-blue to-brand-cyan text-white font-bold text-xs shadow hover:shadow-lg active:scale-95 transition-all">
+                  Update Password
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= ADMIN PANEL SECTION ================= -->
+        <section id="sec-admin" class="hidden space-y-6 max-w-5xl mx-auto">
+          <!-- Server resources indicator row -->
+          <div class="p-4 rounded-xl border border-slate-800 bg-[#1C2541]/40 text-xs flex items-center gap-3">
+            <i data-lucide="activity" class="h-5 w-5 text-amber-500"></i>
+            <div class="text-[11px] font-semibold">
+              <span class="text-slate-400">Server resource load: </span>
+              <span id="admin-sys-load" class="text-brand-cyan font-bold">Checking...</span>
+            </div>
+          </div>
+
+          <!-- Quick statistics grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark flex justify-between items-center">
+              <div class="space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Registered Users</span>
+                <p id="admin-stat-users" class="text-xl font-bold">0</p>
+              </div>
+              <i data-lucide="users" class="h-5 w-5 text-brand-blue"></i>
+            </div>
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark flex justify-between items-center">
+              <div class="space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">Dataset Tensors</span>
+                <p id="admin-stat-images" class="text-xl font-bold">0</p>
+              </div>
+              <i data-lucide="hard-drive" class="h-5 w-5 text-brand-cyan"></i>
+            </div>
+            <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark flex justify-between items-center">
+              <div class="space-y-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">GPU Device</span>
+                <p id="admin-stat-gpu" class="text-xs font-bold text-purple-400">Loading...</p>
+              </div>
+              <i data-lucide="cpu" class="h-5 w-5 text-purple-400"></i>
+            </div>
+          </div>
+
+          <!-- Users Moderation list -->
+          <div class="p-6 rounded-2xl border border-slate-800 bg-[#1C2541]/40 glass-card-dark space-y-4">
+            <h3 class="font-bold text-sm flex items-center gap-1.5"><i data-lucide="users" class="h-5 w-5 text-emerald-400"></i> User Profiles & Moderation</h3>
+            
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                    <th class="pb-3">User ID</th>
+                    <th class="pb-3 pl-4">Username</th>
+                    <th class="pb-3">Email Address</th>
+                    <th class="pb-3">Role</th>
+                    <th class="pb-3">Access Status</th>
+                    <th class="pb-3 text-right">Moderator Controls</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-user-rows" class="divide-y divide-slate-800/50 text-xs text-slate-300">
+                  <!-- JS dynamically loaded users list -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- JS CONTROLLERS -->
+  <script>
+    // State stores
+    let token = localStorage.getItem('token') || null;
+    let user = JSON.parse(localStorage.getItem('user')) || null;
+    let activeTab = 'landing';
+    let historyPage = 1;
+    let hasMoreHistory = true;
+    let uploadedFile = null;
+    let imageRecordId = null;
+    let lastGeneratedId = null;
+    let currentResult = null;
+    
+    // Global API URL config
+    const API_URL = '/api';
+
+    // CSS styling toggler
+    let currentTheme = localStorage.getItem('theme') || 'dark';
+
+    function initTheme() {
+      const root = document.documentElement;
+      if (currentTheme === 'dark') {
+        root.classList.add('dark');
+        document.body.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+        document.body.classList.remove('dark');
+      }
+      updateThemeIcons();
+    }
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', currentTheme);
+      initTheme();
+    }
+
+    function updateThemeIcons() {
+      const iconEl = document.getElementById('theme-btn-icon');
+      if (iconEl) {
+        if (currentTheme === 'dark') {
+          iconEl.setAttribute('data-lucide', 'sun');
+          iconEl.style.color = '#FACC15'; // yellow
+        } else {
+          iconEl.setAttribute('data-lucide', 'moon');
+          iconEl.style.color = '#1C2541'; // dark
+        }
+        lucide.createIcons();
+      }
+    }
+
+    // HTTP Helper
+    async function apiCall(endpoint, method = 'GET', body = null, isMultipart = false) {
+      const headers = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      
+      const options = { method, headers };
+      
+      if (body) {
+        if (isMultipart) {
+          options.body = body;
+        } else {
+          headers['Content-Type'] = 'application/json';
+          options.body = JSON.stringify(body);
+        }
+      }
+
+      const response = await fetch(`${API_URL}${endpoint}`, options);
+      if (response.status === 204) return null;
+      if (response.headers.get('content-type')?.includes('application/pdf')) {
+        return await response.blob();
+      }
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.detail || `HTTP Error ${response.status}`);
+      }
+      return data;
+    }
+
+    // Tab switcher
+    function switchTab(tabId) {
+      activeTab = tabId;
+      
+      // Page segments array
+      const sections = ['landing', 'login', 'register', 'dashboard', 'caption', 'history', 'profile', 'admin'];
+      sections.forEach(s => {
+        const el = document.getElementById(`sec-${s}`);
+        if (el) {
+          if (s === tabId) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        }
+      });
+
+      // Update sidebar selections
+      const navButtons = ['dashboard', 'caption', 'history', 'profile', 'admin'];
+      navButtons.forEach(btn => {
+        const navEl = document.getElementById(`nav-${btn}`);
+        if (navEl) {
+          if (btn === tabId) {
+            navEl.className = "flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-brand-cyan bg-gradient-to-r from-brand-blue/15 to-brand-cyan/15 border border-brand-cyan/25 scale-[1.01] transition-all duration-200";
+          } else {
+            navEl.className = "flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all duration-200";
+          }
+        }
+      });
+
+      // Update titles
+      const titles = {
+        'dashboard': 'Dashboard Metrics',
+        'caption': 'AI Caption Lab',
+        'history': 'Logs History',
+        'profile': 'My Account Settings',
+        'admin': 'Admin Console'
+      };
+      const titleEl = document.getElementById('top-header-title');
+      if (titleEl && titles[tabId]) {
+        titleEl.textContent = titles[tabId];
+      }
+
+      // Load specific tab datasets
+      if (tabId === 'dashboard') loadDashboardData();
+      else if (tabId === 'history') { historyPage = 1; loadHistoryLogs(true); }
+      else if (tabId === 'admin') loadAdminPanelData();
+      else if (tabId === 'profile') loadProfileSettings();
+    }
+
+    // Authentication Checks
+    function checkAuth() {
+      const sidebar = document.getElementById('app-sidebar');
+      const mobileHeader = document.getElementById('mobile-header');
+      const desktopHeader = document.getElementById('app-top-header');
+      
+      if (token && user) {
+        // Show application layouts
+        sidebar.classList.remove('hidden');
+        sidebar.classList.add('flex');
+        desktopHeader.classList.remove('hidden');
+        desktopHeader.classList.add('flex');
+        mobileHeader.classList.remove('hidden');
+        mobileHeader.classList.add('flex');
+        
+        // Seeding info
+        document.getElementById('sidebar-username').textContent = user.username;
+        document.getElementById('sidebar-role').textContent = `${user.role} account`;
+        
+        // Show/Hide Admin menu
+        const adminBtn = document.getElementById('nav-admin');
+        if (user.role === 'admin') adminBtn.classList.remove('hidden');
+        else adminBtn.classList.add('hidden');
+        
+        if (activeTab === 'landing' || activeTab === 'login' || activeTab === 'register') {
+          switchTab('dashboard');
+        }
+      } else {
+        // Hide layouts
+        sidebar.classList.add('hidden');
+        sidebar.classList.remove('flex');
+        desktopHeader.classList.add('hidden');
+        desktopHeader.classList.remove('flex');
+        mobileHeader.classList.add('hidden');
+        mobileHeader.classList.remove('flex');
+
+        if (activeTab !== 'login' && activeTab !== 'register') {
+          switchTab('landing');
+        }
+      }
+      lucide.createIcons();
+    }
+
+    // Login Form Submit handler
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const userVal = document.getElementById('login-username').value;
+      const passVal = document.getElementById('login-password').value;
+      const errorAlert = document.getElementById('login-error-alert');
+      const submitBtn = document.getElementById('login-submit-btn');
+
+      if (!userVal.trim() || !passVal.trim()) {
+        showLoginError('Please enter username and password.');
+        return;
+      }
+
+      try {
+        errorAlert.classList.add('hidden');
+        submitBtn.innerHTML = `<div class="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>`;
+        submitBtn.disabled = true;
+
+        const data = await apiCall('/login', 'POST', { username: userVal, password: passVal });
+        token = data.access_token;
+        user = data.user;
+        
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        checkAuth();
+        switchTab('dashboard');
+      } catch (err) {
+        showLoginError(err.message || 'Login failed. Please check credentials.');
+      } finally {
+        submitBtn.innerHTML = 'Sign In';
+        submitBtn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    function showLoginError(msg) {
+      const errorAlert = document.getElementById('login-error-alert');
+      const errorMsg = document.getElementById('login-error-msg');
+      errorAlert.classList.remove('hidden');
+      errorMsg.textContent = msg;
+    }
+
+    // Register Form Submit handler
+    async function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const u = document.getElementById('register-username').value;
+      const email = document.getElementById('register-email').value;
+      const p = document.getElementById('register-password').value;
+      const cp = document.getElementById('register-confirm-password').value;
+      const errorAlert = document.getElementById('register-error-alert');
+      const submitBtn = document.getElementById('register-submit-btn');
+
+      if (!u.trim() || !email.trim() || !p.trim() || !cp.trim()) {
+        showRegisterError('All inputs are required.');
+        return;
+      }
+      if (p.length < 6) {
+        showRegisterError('Password must be at least 6 characters.');
+        return;
+      }
+      if (p !== cp) {
+        showRegisterError('Passwords do not match.');
+        return;
+      }
+
+      try {
+        errorAlert.classList.add('hidden');
+        submitBtn.innerHTML = `<div class="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>`;
+        submitBtn.disabled = true;
+
+        await apiCall('/register', 'POST', { username: u, email: email, password: p });
+        
+        // Auto Login
+        const data = await apiCall('/login', 'POST', { username: u, password: p });
+        token = data.access_token;
+        user = data.user;
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        checkAuth();
+        switchTab('dashboard');
+      } catch (err) {
+        showRegisterError(err.message || 'Registration failed.');
+      } finally {
+        submitBtn.innerHTML = 'Create Profile';
+        submitBtn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    function showRegisterError(msg) {
+      const errorAlert = document.getElementById('register-error-alert');
+      const errorMsg = document.getElementById('register-error-msg');
+      errorAlert.classList.remove('hidden');
+      errorMsg.textContent = msg;
+    }
+
+    function logout() {
+      token = null;
+      user = null;
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.speechSynthesis.cancel();
+      checkAuth();
+      switchTab('landing');
+    }
+
+    // ================= DASHBOARD CONTROLLERS =================
+    let dashboardChart = null;
+    async function loadDashboardData() {
+      try {
+        const historyData = await apiCall('/history?limit=5', 'GET');
+        const rowsContainer = document.getElementById('dashboard-recent-rows');
+        rowsContainer.innerHTML = '';
+        
+        if (!historyData || historyData.length === 0) {
+          rowsContainer.innerHTML = `
+            <tr>
+              <td colspan="4" class="py-6 text-center text-slate-500">No generated captions found. Upload a file to start!</td>
+            </tr>
+          `;
+        } else {
+          historyData.forEach(item => {
+            const hasCap = !!item.caption;
+            const imgUrl = `/static/uploads/${item.image.filename}`;
+            rowsContainer.innerHTML += `
+              <tr class="hover:bg-slate-800/10">
+                <td class="py-3">
+                  <div class="w-11 h-11 rounded-lg bg-slate-800 overflow-hidden border border-slate-800">
+                    <img src="${imgUrl}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&q=80&w=150'">
+                  </div>
+                </td>
+                <td class="py-3 pl-4 font-semibold max-w-[200px] truncate">${hasCap ? item.caption.caption_text : 'Pending generation'}</td>
+                <td class="py-3">${hasCap ? Math.round(item.caption.confidence_score * 100) + '%' : 'N/A'}</td>
+                <td class="py-3 text-right">
+                  <button onclick="inspectHistoryRow(${hasCap ? item.caption.id : null})" class="px-2.5 py-1.5 rounded-lg border border-brand-cyan/20 text-brand-cyan hover:bg-brand-cyan/10 text-[10px] font-bold">
+                    Inspect
+                  </button>
+                </td>
+              </tr>
+            `;
+          });
+        }
+
+        // Get system metrics
+        let statsData = { total_images: historyData.length, total_captions: historyData.filter(i=>i.caption).length, gpu_available: false, model_name: 'BLIP' };
+        try {
+          statsData = await apiCall('/admin/stats', 'GET');
+        } catch (e) {}
+
+        document.getElementById('stat-images').textContent = statsData.total_images;
+        document.getElementById('stat-captions').textContent = statsData.total_captions;
+        document.getElementById('stat-model').textContent = statsData.model_name.toUpperCase();
+        document.getElementById('stat-hardware').textContent = statsData.gpu_available ? 'GPU (CUDA)' : 'CPU Engine';
+
+        // Render chart graphs
+        renderDashboardChart();
+      } catch (err) {
+        console.error('Error fetching dashboard statistics:', err);
+      }
+    }
+
+    function renderDashboardChart() {
+      const ctx = document.getElementById('dashboard-runs-chart');
+      if (!ctx) return;
+      
+      if (dashboardChart) {
+        dashboardChart.destroy();
+      }
+
+      dashboardChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'AI Caption Runs',
+            data: [12, 18, 22, 15, 30, 25, 40],
+            borderColor: '#06B6D4',
+            backgroundColor: 'rgba(6, 182, 212, 0.05)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#64748B', font: { size: 9 } } },
+            x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 9 } } }
+          }
+        }
+      });
+    }
+
+    function inspectHistoryRow(id) {
+      if (!id) {
+        switchTab('caption');
+        return;
+      }
+      switchTab('history');
+      setTimeout(() => {
+        toggleHistoryDetails(id);
+        const row = document.getElementById(`history-row-${id}`);
+        if (row) row.scrollIntoView({ behavior: 'smooth' });
+      }, 300);
+    }
+
+    // ================= CAPTION WORKSPACE CONTROLLERS =================
+    let selectedWorkspaceTab = 'analysis';
+
+    function triggerFileInput() {
+      if (!uploadedFile) {
+        document.getElementById('caption-file-input').click();
+      }
+    }
+
+    function handleFileSelect(e) {
+      if (e.target.files && e.target.files[0]) {
+        setupUploadedFile(e.target.files[0]);
+      }
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('caption-dropzone').classList.add('border-brand-cyan', 'bg-brand-cyan/5');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById('caption-dropzone').classList.remove('border-brand-cyan', 'bg-brand-cyan/5');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('caption-dropzone').classList.remove('border-brand-cyan', 'bg-brand-cyan/5');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        setupUploadedFile(e.dataTransfer.files[0]);
+      }
+    }
+
+    function setupUploadedFile(file) {
+      const allowed = ['jpg', 'jpeg', 'png', 'webp'];
+      const ext = file.name.split('.').pop().toLowerCase();
+      const errAlert = document.getElementById('workspace-error-alert');
+      errAlert.classList.add('hidden');
+
+      if (!allowed.includes(ext)) {
+        errAlert.textContent = 'Invalid file format. Please upload JPG, PNG, or WEBP.';
+        errAlert.classList.remove('hidden');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        errAlert.textContent = 'File size exceeds maximum limit of 10MB.';
+        errAlert.classList.remove('hidden');
+        return;
+      }
+
+      uploadedFile = file;
+      document.getElementById('dropzone-empty-state').classList.add('hidden');
+      
+      const previewImg = document.getElementById('upload-preview-img');
+      previewImg.src = URL.createObjectURL(file);
+      document.getElementById('dropzone-preview-state').classList.remove('hidden');
+      
+      document.getElementById('workspace-action-btn').classList.remove('hidden');
+      
+      // Reset result panel
+      document.getElementById('workspace-result-card').classList.add('hidden');
+      document.getElementById('workspace-empty-card').classList.remove('hidden');
+      imageRecordId = null;
+      currentResult = null;
+    }
+
+    function clearUploadedFile(e) {
+      if (e) e.stopPropagation();
+      uploadedFile = null;
+      imageRecordId = null;
+      currentResult = null;
+      document.getElementById('dropzone-empty-state').classList.remove('hidden');
+      document.getElementById('dropzone-preview-state').classList.add('hidden');
+      document.getElementById('upload-preview-img').src = '';
+      document.getElementById('workspace-action-btn').classList.add('hidden');
+      document.getElementById('workspace-result-card').classList.add('hidden');
+      document.getElementById('workspace-empty-card').classList.remove('hidden');
+      document.getElementById('workspace-error-alert').classList.add('hidden');
+      document.getElementById('caption-file-input').value = '';
+    }
+
+    // Execution analysis pipelines
+    async function runAnalysisPipeline() {
+      if (!uploadedFile) return;
+      const loaderCard = document.getElementById('workspace-loading-card');
+      const actionBtn = document.getElementById('workspace-action-btn');
+      const emptyCard = document.getElementById('workspace-empty-card');
+      const resultCard = document.getElementById('workspace-result-card');
+      const loadMsg = document.getElementById('workspace-loading-msg');
+      const errAlert = document.getElementById('workspace-error-alert');
+
+      try {
+        errAlert.classList.add('hidden');
+        emptyCard.classList.add('hidden');
+        resultCard.classList.add('hidden');
+        
+        loaderCard.classList.remove('hidden');
+        actionBtn.disabled = true;
+        actionBtn.classList.add('opacity-50');
+
+        // Step 1: Upload
+        loadMsg.textContent = 'Uploading image vectors...';
+        const formData = new FormData();
+        formData.append('file', uploadedFile);
+        
+        const uploadRes = await apiCall('/upload-image', 'POST', formData, true);
+        imageRecordId = uploadRes.id;
+
+        // Step 2: Generate
+        loadMsg.textContent = 'Extracting features using ResNet50...';
+        await new Promise(r => setTimeout(r, 600));
+        loadMsg.textContent = 'Running LSTM language decoders...';
+        
+        const genRes = await apiCall(`/generate-caption/${uploadRes.id}`, 'POST');
+        currentResult = genRes;
+        lastGeneratedId = genRes.id;
+
+        // Render result card
+        renderResultCard(genRes);
+      } catch (err) {
+        errAlert.textContent = err.message || 'AI pipeline failed to generate caption.';
+        errAlert.classList.remove('hidden');
+        emptyCard.classList.remove('hidden');
+      } finally {
+        loaderCard.classList.add('hidden');
+        actionBtn.disabled = false;
+        actionBtn.classList.remove('opacity-50');
+      }
+    }
+
+    async function forceRegenerate() {
+      if (!imageRecordId) return;
+      const loaderCard = document.getElementById('workspace-loading-card');
+      const resultCard = document.getElementById('workspace-result-card');
+      const loadMsg = document.getElementById('workspace-loading-msg');
+      const errAlert = document.getElementById('workspace-error-alert');
+
+      try {
+        errAlert.classList.add('hidden');
+        resultCard.classList.add('hidden');
+        loaderCard.classList.remove('hidden');
+        
+        loadMsg.textContent = 'Re-initializing decoder weights...';
+        await new Promise(r => setTimeout(r, 400));
+        loadMsg.textContent = 'Regenerating text captions...';
+        
+        const genRes = await apiCall(`/generate-caption/regenerate/${imageRecordId}`, 'POST');
+        currentResult = genRes;
+        renderResultCard(genRes);
+      } catch (err) {
+        errAlert.textContent = err.message || 'AI pipeline failed to regenerate caption.';
+        errAlert.classList.remove('hidden');
+        resultCard.classList.remove('hidden');
+      } finally {
+        loaderCard.classList.add('hidden');
+      }
+    }
+
+    function renderResultCard(data) {
+      document.getElementById('result-caption-text').textContent = `"${data.caption_text}"`;
+      document.getElementById('result-confidence').textContent = `Confidence: ${Math.round(data.confidence_score * 100)}%`;
+      document.getElementById('result-summary-text').textContent = data.summary;
+      
+      // OCR text
+      const ocrPre = document.getElementById('ocr-extracted-text');
+      if (data.ocr_text) {
+        ocrPre.textContent = data.ocr_text;
+        ocrPre.parentElement.classList.remove('hidden');
+      } else {
+        ocrPre.textContent = 'No text detected';
+        ocrPre.parentElement.classList.add('hidden');
+      }
+
+      // Suggestions
+      const listContainer = document.getElementById('suggestions-list');
+      listContainer.innerHTML = '';
+      if (data.suggestions && data.suggestions.length > 0) {
+        data.suggestions.forEach(sugg => {
+          listContainer.innerHTML += `
+            <div onclick="swapSuggestions('${sugg.replace(/'/g, "\\'")}')" class="p-3 rounded-xl border border-slate-800 bg-[#1C2541]/10 hover:bg-[#1C2541]/25 hover:border-brand-cyan/20 cursor-pointer text-xs transition-all font-medium">
+              "${sugg}"
+            </div>
+          `;
+        });
+      }
+
+      // Object tags
+      const tagsContainer = document.getElementById('detected-tags-container');
+      tagsContainer.innerHTML = '';
+      if (data.object_tags && data.object_tags.length > 0) {
+        data.object_tags.forEach(tag => {
+          tagsContainer.innerHTML += `
+            <span class="px-2.5 py-1 rounded bg-brand-cyan/15 text-brand-cyan text-[10px] font-bold border border-brand-cyan/20 uppercase">
+              ${tag}
+            </span>
+          `;
+        });
+      } else {
+        tagsContainer.innerHTML = `<span class="text-slate-500 italic text-xs">No objects detected.</span>`;
+      }
+
+      // Reset translations
+      document.getElementById('translation-lang-select').value = 'en';
+      document.getElementById('translation-result-box').classList.add('hidden');
+      window.speechSynthesis.cancel();
+      setIsSpeakingButton(false);
+
+      // Show results
+      document.getElementById('workspace-result-card').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function swapSuggestions(suggText) {
+      if (!currentResult) return;
+      const oldMain = currentResult.caption_text;
+      currentResult.caption_text = suggText;
+      currentResult.suggestions = [oldMain, ...currentResult.suggestions.filter(s => s !== suggText)];
+      renderResultCard(currentResult);
+    }
+
+    // TTS speaker helper
+    let isNarrating = false;
+    function speakGeneratedText() {
+      if (!currentResult) return;
+      const selectLang = document.getElementById('translation-lang-select').value;
+      const text = selectLang !== 'en' ? document.getElementById('translation-result-text').textContent.replace(/"/g, '') : currentResult.caption_text;
+
+      if (isNarrating) {
+        window.speechSynthesis.cancel();
+        setIsSpeakingButton(false);
+        return;
+      }
+
+      const ut = new SpeechSynthesisUtterance(text);
+      ut.onend = () => setIsSpeakingButton(false);
+      ut.onerror = () => setIsSpeakingButton(false);
+      setIsSpeakingButton(true);
+      window.speechSynthesis.speak(ut);
+    }
+
+    function setIsSpeakingButton(speaking) {
+      isNarrating = speaking;
+      const btn = document.getElementById('narration-btn');
+      if (speaking) {
+        btn.className = "flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-bold bg-red-500 text-white transition-colors";
+        btn.innerHTML = `<i data-lucide="volume-x" class="h-4 w-4"></i> Mute`;
+      } else {
+        btn.className = "flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-bold bg-slate-800 hover:bg-brand-cyan hover:text-brand-dark transition-colors";
+        btn.innerHTML = `<i data-lucide="volume-2" class="h-4 w-4"></i> Narrate`;
+      }
+      lucide.createIcons();
+    }
+
+    // Google translations
+    async function runLiveTranslation(langCode) {
+      const transBox = document.getElementById('translation-result-box');
+      const transText = document.getElementById('translation-result-text');
+      
+      if (langCode === 'en') {
+        transBox.classList.add('hidden');
+        return;
+      }
+      if (!lastGeneratedId) return;
+
+      try {
+        transBox.classList.remove('hidden');
+        transText.textContent = 'Translating text...';
+        
+        const data = await apiCall(`/history/${lastGeneratedId}/translate`, 'POST', {
+          target_language: langCode
+        });
+        transText.textContent = `"${data.translated_text}"`;
+      } catch (e) {
+        transText.textContent = 'Translation failed.';
+      }
+    }
+
+    // PDF exporter
+    async function downloadPDFReport(specificId = null) {
+      const id = specificId || lastGeneratedId;
+      if (!id) return;
+      try {
+        const blob = await apiCall(`/history/${id}/download-pdf`, 'GET');
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `caption_report_${id}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch (err) {
+        alert('Failed to download PDF report');
+      }
+    }
+
+    function copyGeneratedCaption() {
+      const selectLang = document.getElementById('translation-lang-select').value;
+      const text = selectLang !== 'en' ? document.getElementById('translation-result-text').textContent.replace(/"/g, '') : currentResult.caption_text;
+      
+      navigator.clipboard.writeText(text);
+      const icon = document.getElementById('btn-copy-icon');
+      icon.setAttribute('data-lucide', 'check');
+      icon.style.color = '#34D399'; // emerald-400
+      lucide.createIcons();
+      setTimeout(() => {
+        icon.setAttribute('data-lucide', 'copy');
+        icon.style.color = '';
+        lucide.createIcons();
+      }, 2000);
+    }
+
+    function copyOCRText() {
+      const text = document.getElementById('ocr-extracted-text').textContent;
+      navigator.clipboard.writeText(text);
+      alert('OCR Text copied to clipboard');
+    }
+
+    function switchWorkspaceTab(tab) {
+      selectedWorkspaceTab = tab;
+      const tabAnalysis = document.getElementById('tab-analysis');
+      const tabOcr = document.getElementById('tab-ocr');
+      const bodyAnalysis = document.getElementById('workspace-tab-analysis-body');
+      const bodyOcr = document.getElementById('workspace-tab-ocr-body');
+
+      if (tab === 'analysis') {
+        tabAnalysis.className = "pb-2 border-b-2 border-brand-cyan text-brand-cyan";
+        tabOcr.className = "pb-2 border-b-2 border-transparent text-slate-400";
+        bodyAnalysis.classList.remove('hidden');
+        bodyOcr.classList.add('hidden');
+      } else {
+        tabAnalysis.className = "pb-2 border-b-2 border-transparent text-slate-400";
+        tabOcr.className = "pb-2 border-b-2 border-brand-cyan text-brand-cyan";
+        bodyAnalysis.classList.add('hidden');
+        bodyOcr.classList.remove('hidden');
+      }
+    }
+
+    // ================= HISTORY LOGS CONTROLLERS =================
+    let expandedRowId = null;
+    let historySearchText = '';
+    async function loadHistoryLogs(reset = false) {
+      if (reset) {
+        historyPage = 1;
+        hasMoreHistory = true;
+      }
+      const container = document.getElementById('history-logs-container');
+      if (reset) container.innerHTML = '';
+
+      try {
+        const query = `/history?page=${historyPage}&limit=10${historySearchText ? `&search=${encodeURIComponent(historySearchText)}` : ''}`;
+        const data = await apiCall(query, 'GET');
+        
+        if (!data || data.length === 0) {
+          if (reset) {
+            container.innerHTML = `
+              <div class="text-center py-12 border border-dashed border-slate-800 bg-white/5 rounded-2xl">
+                <i data-lucide="image" class="h-10 w-10 text-slate-500 mx-auto mb-3"></i>
+                <p class="text-xs text-slate-400">No logs found matching search criteria.</p>
+              </div>
+            `;
+          }
+          document.getElementById('history-load-more-box').classList.add('hidden');
+          return;
+        }
+
+        data.forEach(item => {
+          const cap = item.caption;
+          const hasCap = !!cap;
+          const capId = hasCap ? cap.id : 0;
+          const date = hasCap ? new Date(cap.created_at).toLocaleDateString() : 'Pending';
+          const confidence = hasCap ? Math.round(cap.confidence_score * 100) + '%' : 'N/A';
+          const imgUrl = `/static/uploads/${item.image.filename}`;
+          
+          container.innerHTML += `
+            <div id="history-row-${capId}" class="border border-slate-800 bg-[#1C2541]/10 hover:bg-[#1C2541]/20 rounded-2xl overflow-hidden transition-all duration-300">
+              <div onclick="toggleHistoryDetails(${capId})" class="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 sm:p-5 gap-4 cursor-pointer select-none">
+                <div class="flex items-center gap-4 w-full sm:w-auto flex-1 min-w-0">
+                  <div class="w-14 h-14 rounded-xl bg-slate-800 shrink-0 overflow-hidden border border-slate-800">
+                    <img src="${imgUrl}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&q=80&w=150'">
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold text-xs text-slate-200 truncate">"${hasCap ? cap.caption_text : 'Pending'}"</p>
+                    <div class="flex items-center gap-4 mt-1.5 text-[10px] text-slate-500">
+                      <span><i data-lucide="calendar" class="h-3 w-3 inline mr-1"></i>${date}</span>
+                      <span>Confidence: <span class="text-brand-cyan">${confidence}</span></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 border-t sm:border-0 pt-2 sm:pt-0 w-full sm:w-auto justify-end">
+                  <button onclick="event.stopPropagation(); deleteHistoryRow(${capId})" class="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors" title="Delete log">
+                    <i data-lucide="trash-2" class="h-4 w-4"></i>
+                  </button>
+                  <button onclick="event.stopPropagation(); downloadPDFReport(${capId})" class="p-2 rounded-lg text-slate-400 hover:bg-slate-800/20 transition-colors" title="Export PDF">
+                    <i data-lucide="download" class="h-4 w-4"></i>
+                  </button>
+                  <div class="p-1.5 border border-slate-800 rounded-lg">
+                    <i data-lucide="chevron-down" id="expand-icon-${capId}" class="h-4 w-4"></i>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer detail -->
+              <div id="history-drawer-${capId}" class="hidden px-5 pb-6 pt-2 border-t border-slate-800 space-y-5 text-xs text-slate-300">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                  <div class="space-y-3">
+                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Description Caption</span>
+                    <p class="font-bold text-sm">"${hasCap ? cap.caption_text : ''}"</p>
+                    
+                    <div id="row-trans-box-${capId}" class="hidden p-3 rounded-xl border border-dashed border-brand-blue/20 bg-brand-blue/5">
+                      <p id="row-trans-text-${capId}" class="font-semibold text-brand-cyan italic"></p>
+                    </div>
+
+                    <div class="flex gap-2">
+                      <button onclick="speakRowCaption(${capId})" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold bg-slate-850 hover:bg-brand-cyan hover:text-brand-dark transition-colors">
+                        <i data-lucide="volume-2" class="h-3.5 w-3.5"></i> Speak
+                      </button>
+                      <button onclick="copyRowCaption(${capId})" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold bg-slate-850 hover:bg-brand-cyan hover:text-brand-dark transition-colors">
+                        <i data-lucide="copy" id="row-copy-icon-${capId}" class="h-3.5 w-3.5"></i> Copy
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="p-4 rounded-xl border border-slate-800 bg-[#0B132B]/50 flex justify-between items-center">
+                    <span class="flex items-center gap-1 text-[9px] font-bold text-slate-400 uppercase"><i data-lucide="languages" class="h-4 w-4 text-brand-cyan"></i> Translate Log</span>
+                    <select onchange="translateHistoryRow(${capId}, this.value)" class="px-2 py-1 rounded border border-slate-800 bg-slate-850 text-xs outline-none cursor-pointer">
+                      <option value="en">English</option>
+                      <option value="es">Spanish</option>
+                      <option value="fr">French</option>
+                      <option value="de">German</option>
+                      <option value="zh">Chinese</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <span class="text-[9px] font-bold text-slate-400 uppercase block">Detected Scene Objects</span>
+                  <div class="flex gap-1.5 flex-wrap">
+                    ${hasCap && cap.object_tags ? cap.object_tags.map(t => `<span class="px-2 py-0.5 rounded bg-brand-cyan/10 border border-brand-cyan/20 text-brand-cyan text-[10px] font-bold uppercase">${t}</span>`).join('') : '<span class="text-slate-500 italic">No objects</span>'}
+                  </div>
+                </div>
+
+                ${hasCap && cap.ocr_text ? `
+                  <div class="space-y-1.5">
+                    <span class="text-[9px] font-bold text-slate-400 uppercase block">Extracted OCR Text</span>
+                    <pre class="p-3.5 rounded-xl border border-slate-800 bg-[#0B132B] text-[10px] font-mono leading-relaxed whitespace-pre-wrap">${cap.ocr_text}</pre>
+                  </div>
+                ` : ''}
+
+                <div class="space-y-1.5">
+                  <span class="text-[9px] font-bold text-slate-400 uppercase block">Contextual AI Narrative Summary</span>
+                  <p class="text-[10px] text-slate-400 leading-relaxed">${hasCap ? cap.summary : ''}</p>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        if (data.length < 10) {
+          hasMoreHistory = false;
+          document.getElementById('history-load-more-box').classList.add('hidden');
+        } else {
+          hasMoreHistory = true;
+          document.getElementById('history-load-more-box').classList.remove('hidden');
+        }
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function handleHistorySearch(e) {
+      e.preventDefault();
+      historySearchText = document.getElementById('history-search-input').value;
+      loadHistoryLogs(true);
+    }
+
+    function loadMoreHistory() {
+      if (!hasMoreHistory) return;
+      historyPage++;
+      loadHistoryLogs(false);
+    }
+
+    function toggleHistoryDetails(id) {
+      const drawer = document.getElementById(`history-drawer-${id}`);
+      const icon = document.getElementById(`expand-icon-${id}`);
+      if (!drawer) return;
+
+      const isHidden = drawer.classList.contains('hidden');
+      
+      // Close previous expanded
+      if (expandedRowId && expandedRowId !== id) {
+        const prevDrawer = document.getElementById(`history-drawer-${expandedRowId}`);
+        const prevIcon = document.getElementById(`expand-icon-${expandedRowId}`);
+        if (prevDrawer) prevDrawer.classList.add('hidden');
+        if (prevIcon) prevIcon.setAttribute('data-lucide', 'chevron-down');
+      }
+
+      if (isHidden) {
+        drawer.classList.remove('hidden');
+        icon.setAttribute('data-lucide', 'chevron-up');
+        expandedRowId = id;
+      } else {
+        drawer.classList.add('hidden');
+        icon.setAttribute('data-lucide', 'chevron-down');
+        expandedRowId = null;
+      }
+      lucide.createIcons();
+    }
+
+    async function deleteHistoryRow(id) {
+      if (!confirm('Are you sure you want to delete this log?')) return;
+      try {
+        await apiCall(`/history/${id}`, 'DELETE');
+        const row = document.getElementById(`history-row-${id}`);
+        if (row) row.remove();
+        if (expandedRowId === id) expandedRowId = null;
+      } catch (e) {
+        alert('Failed to delete history item');
+      }
+    }
+
+    async function translateHistoryRow(id, langCode) {
+      const box = document.getElementById(`row-trans-box-${id}`);
+      const textEl = document.getElementById(`row-trans-text-${id}`);
+      
+      if (langCode === 'en') {
+        box.classList.add('hidden');
+        return;
+      }
+
+      try {
+        box.classList.remove('hidden');
+        textEl.textContent = 'Translating...';
+        const data = await apiCall(`/history/${id}/translate`, 'POST', {
+          target_language: langCode
+        });
+        textEl.textContent = `"${data.translated_text}"`;
+      } catch (e) {
+        textEl.textContent = 'Translation failed.';
+      }
+    }
+
+    function speakRowCaption(id) {
+      const box = document.getElementById(`row-trans-box-${id}`);
+      const row = history.find(h => h.caption.id === id);
+      let text = '';
+      
+      if (box && !box.classList.contains('hidden')) {
+        text = document.getElementById(`row-trans-text-${id}`).textContent.replace(/"/g, '');
+      } else {
+        const rowEl = document.getElementById(`history-row-${id}`);
+        text = rowEl.querySelector('.font-semibold').textContent.replace(/"/g, '');
+      }
+      speakRow(text);
+    }
+
+    function speakRow(text) {
+      window.speechSynthesis.cancel();
+      const ut = new SpeechSynthesisUtterance(text);
+      window.speechSynthesis.speak(ut);
+    }
+
+    function copyRowCaption(id) {
+      const box = document.getElementById(`row-trans-box-${id}`);
+      let text = '';
+      if (box && !box.classList.contains('hidden')) {
+        text = document.getElementById(`row-trans-text-${id}`).textContent.replace(/"/g, '');
+      } else {
+        const rowEl = document.getElementById(`history-row-${id}`);
+        text = rowEl.querySelector('.font-semibold').textContent.replace(/"/g, '');
+      }
+      
+      navigator.clipboard.writeText(text);
+      const icon = document.getElementById(`row-copy-icon-${id}`);
+      icon.setAttribute('data-lucide', 'check');
+      icon.style.color = '#34D399';
+      lucide.createIcons();
+      setTimeout(() => {
+        icon.setAttribute('data-lucide', 'copy');
+        icon.style.color = '';
+        lucide.createIcons();
+      }, 2000);
+    }
+
+    // ================= PROFILE CONTROLLERS =================
+    function loadProfileSettings() {
+      if (!user) return;
+      document.getElementById('profile-username').value = user.username;
+      document.getElementById('profile-email').value = user.email;
+      
+      document.getElementById('profile-success-alert').classList.add('hidden');
+      document.getElementById('profile-error-alert').classList.add('hidden');
+    }
+
+    async function handleProfileDetailsUpdate(e) {
+      e.preventDefault();
+      const u = document.getElementById('profile-username').value;
+      const email = document.getElementById('profile-email').value;
+      const success = document.getElementById('profile-success-alert');
+      const errorAlert = document.getElementById('profile-error-alert');
+
+      if (!u.trim() || !email.trim()) {
+        showProfileError('Username and email cannot be blank.');
+        return;
+      }
+
+      try {
+        success.classList.add('hidden');
+        errorAlert.classList.add('hidden');
+        
+        const data = await apiCall('/profile', 'PUT', { username: u, email });
+        user.username = data.username;
+        user.email = data.email;
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        checkAuth();
+        showProfileSuccess('Profile credentials updated successfully!');
+      } catch (err) {
+        showProfileError(err.message || 'Failed to update credentials.');
+      }
+    }
+
+    async function handleProfilePasswordUpdate(e) {
+      e.preventDefault();
+      const p = document.getElementById('profile-new-password').value;
+      const cp = document.getElementById('profile-confirm-password').value;
+      const success = document.getElementById('profile-success-alert');
+      const errorAlert = document.getElementById('profile-error-alert');
+
+      if (!p.trim() || !cp.trim()) {
+        showProfileError('Please enter both password fields.');
+        return;
+      }
+      if (p.length < 6) {
+        showProfileError('New password must be at least 6 characters.');
+        return;
+      }
+      if (p !== cp) {
+        showProfileError('Passwords do not match.');
+        return;
+      }
+
+      try {
+        success.classList.add('hidden');
+        errorAlert.classList.add('hidden');
+        
+        await apiCall('/profile', 'PUT', { password: p });
+        
+        document.getElementById('profile-new-password').value = '';
+        document.getElementById('profile-confirm-password').value = '';
+        
+        showProfileSuccess('Security credentials updated successfully!');
+      } catch (err) {
+        showProfileError(err.message || 'Failed to update password.');
+      }
+    }
+
+    function showProfileSuccess(msg) {
+      const alert = document.getElementById('profile-success-alert');
+      document.getElementById('profile-success-msg').textContent = msg;
+      alert.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showProfileError(msg) {
+      const alert = document.getElementById('profile-error-alert');
+      document.getElementById('profile-error-msg').textContent = msg;
+      alert.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ================= ADMIN CONTROLLERS =================
+    async function loadAdminPanelData() {
+      try {
+        const sysStats = await apiCall('/admin/stats', 'GET');
+        document.getElementById('admin-sys-load').textContent = sysStats.system_load;
+        document.getElementById('admin-stat-users').textContent = sysStats.total_users;
+        document.getElementById('admin-stat-images').textContent = sysStats.total_images;
+        document.getElementById('admin-stat-gpu').textContent = sysStats.gpu_available ? 'CUDA (Active)' : 'Unavailable';
+        
+        // Load user lists
+        const usersData = await apiCall('/admin/users', 'GET');
+        const listContainer = document.getElementById('admin-user-rows');
+        listContainer.innerHTML = '';
+        
+        usersData.forEach(usr => {
+          const isMe = usr.id === user.id;
+          const status = usr.is_active 
+            ? `<span class="text-emerald-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active</span>`
+            : `<span class="text-red-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-400"></span> Locked</span>`;
+          
+          const controls = isMe
+            ? `<span class="text-slate-500 italic">Active Session</span>`
+            : `<button onclick="toggleUserLock(${usr.id}, ${usr.is_active})" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-[10px] font-bold ${
+                usr.is_active 
+                  ? 'bg-red-500/15 border-red-500/20 text-red-400 hover:bg-red-500/25' 
+                  : 'bg-emerald-500/15 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/25'
+              }">
+                ${usr.is_active ? 'Suspend' : 'Activate'}
+              </button>`;
+
+          listContainer.innerHTML += `
+            <tr>
+              <td class="py-3.5">#${usr.id}</td>
+              <td class="py-3.5 pl-4 font-semibold">${usr.username}</td>
+              <td class="py-3.5 text-slate-400">${usr.email}</td>
+              <td class="py-3.5 capitalize">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${usr.role === 'admin' ? 'bg-red-500/10 border-red-500/25 text-red-500' : 'bg-brand-blue/10 border-brand-blue/25 text-brand-blue'}">
+                  ${usr.role}
+                </span>
+              </td>
+              <td class="py-3.5">${status}</td>
+              <td class="py-3.5 text-right">${controls}</td>
+            </tr>
+          `;
+        });
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function toggleUserLock(userId, currentStatus) {
+      try {
+        const nextStatus = !currentStatus;
+        await apiCall(`/admin/users/${userId}/status?is_active=${nextStatus}`, 'PUT');
+        loadAdminPanelData();
+      } catch (e) {
+        alert('Failed to modify user access status');
+      }
+    }
+
+    // ON APPLOADS BOOTSTRAP
+    initTheme();
+    checkAuth();
+  </script>
+</body>
+</html>
